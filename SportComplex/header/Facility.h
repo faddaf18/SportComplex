@@ -1,5 +1,7 @@
 #pragma once
 #include <iostream>
+#include <map>
+#include <set>
 #include <string>
 #include <string_view>
 #include "Coach.h"
@@ -10,8 +12,8 @@ private:
     static constexpr int SPORTS_COUNT = 3;
     std::string name = "Unknown";
     int capacity = 0;
-    Collection<std::string> sports;
-    Collection<Coach> coaches;
+    std::set<std::string, std::less<>> sports;
+    std::map<std::string, Coach, std::less<>> coaches;
 
 public:
     Facility() = default;
@@ -23,19 +25,21 @@ public:
     void remove_sport(std::size_t number);
     void clear_sports();
     const std::string& get_sport_at(std::size_t number) const;
-    const Collection<std::string>& get_sports() const { return sports; }
+    const std::set<std::string, std::less<>>& get_sports() const { return sports; }
     void clear_and_reset_sports();
     void set_capacity(int newCap);
     void set_name(std::string_view newName);
     void print_short_info() const;
 
     void add_coach(std::string_view lastName, std::string_view sport, int maxGroup);
+    void add_coach(Coach coach);
     void enroll_to_coach(std::string_view coachLastName, int people);
     void remove_coach(std::string_view lastName);
     void remove_coach_at(std::size_t number);
     void clear_coaches();
     const Coach& get_coach_at(std::size_t number) const;
-    const Collection<Coach>& get_coaches() const { return coaches; }
+    const std::map<std::string, Coach, std::less<>>& get_coaches() const { return coaches; }
+    Collection<Coach> get_coaches_collection() const;
     void show_coaches() const;
 
     std::string get_name() const { return name; }

@@ -1,0 +1,56 @@
+#pragma once
+#include <cstddef>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+#include "Coach.h"
+#include "Collection.h"
+#include "Facility.h"
+
+namespace analytics {
+
+    using Halls = Collection<std::unique_ptr<Facility>>;
+
+    struct CoachEntry {
+        std::string facility;
+        const Coach* coach;
+    };
+
+    enum class SortKey { Name, Capacity, DailyCapacity, Type };
+
+    struct FacilityFilter {
+        std::optional<std::string> type;
+        std::optional<int> minCapacity;
+        std::optional<std::string> sport;
+        std::optional<std::string> namePart;
+    };
+
+    struct Statistics {
+        std::size_t facilities = 0;
+        std::size_t coaches = 0;
+        std::size_t athletes = 0;
+        std::size_t fullGroups = 0;
+        int totalCapacity = 0;
+        int totalDailyCapacity = 0;
+        double averageCapacity = 0.0;
+        double averageGroupFill = 0.0;
+        const Facility* smallest = nullptr;
+        const Facility* largest = nullptr;
+    };
+
+    std::vector<const Facility*> sort_facilities(const Halls& halls, SortKey key, bool ascending);
+    std::vector<const Facility*> find_facilities(const Halls& halls, const FacilityFilter& filter);
+    const Facility* find_extreme(const Halls& halls, SortKey key, bool wantMax);
+    std::vector<CoachEntry> all_coaches(const Halls& halls);
+    std::map<std::string, std::vector<const Facility*>> group_by_type(const Halls& halls);
+    std::map<std::string, std::vector<CoachEntry>> group_coaches_by_sport(const Halls& halls);
+    std::unordered_map<std::string, std::size_t> sport_popularity(const Halls& halls);
+    std::set<std::string> distinct_sports(const Halls& halls);
+    Statistics calculate_statistics(const Halls& halls);
+    std::string_view sort_key_name(SortKey key);
+}

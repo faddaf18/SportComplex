@@ -1,0 +1,40 @@
+======================================================================
+SPORT COMPLEX REPORT: Student Complex
+Generated: 2026-12-01 13:37:53
+======================================================================
+
+1. FACILITIES (3)
+#   Type           Name                  Capacity   Per day  Sports
+1   Swimming Pool  Blue Wave                   50       120  Swimming, Water Polo
+2   Stadium        Central Arena              200       600  Athletics, Football
+3   Gym            Power Gym                   30       240  Fitness, Powerlifting
+
+2. COACHES
+Facility             Coach          Sport          Group
+Power Gym            Smith          Fitness        0/15
+Blue Wave            Johnson        Swimming       0/12
+Central Arena        Williams       Football       0/20
+
+3. FACILITIES BY TYPE
+Gym: 1
+Stadium: 1
+Swimming Pool: 1
+
+4. SPORTS (number of facilities offering the sport)
+Athletics: 1
+Fitness: 1
+Football: 1
+Powerlifting: 1
+Swimming: 1
+Water Polo: 1
+
+5. SUMMARY
+Facilities: 3
+Total capacity: 280
+Average capacity: 93.3
+Total max daily capacity: 960
+Coaches: 3
+Athletes enrolled: 0
+Full groups: 0
+Average group fill: 0.0%
+======================================================================

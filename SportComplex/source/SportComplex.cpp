@@ -11,7 +11,9 @@
 #include "exceptions/IndexOutOfRangeException.h"
 #include "exceptions/BrokenRelationException.h"
 #include "Input.h"
+#include <algorithm>
 #include <format>
+#include <iterator>
 
 using input::read_int;
 using input::read_line;
@@ -32,11 +34,22 @@ static void print_out_of_range_hint(const IndexOutOfRangeException& e, std::stri
     }
 }
 
+static void print_sports(const std::set<std::string, std::less<>>& sports) {
+    if (sports.empty()) {
+        std::cout << "  (collection is empty)\n";
+        return;
+    }
+    std::size_t number = 0;
+    std::for_each(sports.begin(), sports.end(), [&number](const std::string& sport) {
+        std::cout << std::format("  {}. {}\n", ++number, sport);
+        });
+}
+
 static Collection<Coach> collect_all_coaches(const Collection<std::unique_ptr<Facility>>& halls) {
     Collection<Coach> all;
     for (const auto& hall : halls) {
-        for (const auto& coach : hall->get_coaches()) {
-            all.add(coach);
+        for (const auto& entry : hall->get_coaches()) {
+            all.add(entry.second);
         }
     }
     return all;
@@ -133,6 +146,7 @@ void SportComplex::create_and_add_facility() {
 
         *this += std::move(newFacility);
         std::cout << "Facility successfully added to complex!\n";
+        log_event(std::format("Facility added: {}", name));
     }
     catch (const InvalidDataException& e) {
         std::cout << std::format("[INVALID DATA] {}\nThe new facility was not created. Check the value of '{}' and enter the facility data again.\n", e.what(), e.get_field());
@@ -165,15 +179,18 @@ void SportComplex::edit_facility_menu() {
             }
             facility.set_name(newName);
             std::cout << "Name successfully updated!\n";
+            log_event(std::format("Facility renamed to '{}'", newName));
         }
         else if (editChoice == 2) {
             int newCap = read_int("Enter new capacity: ", "capacity");
             facility.set_capacity(newCap);
             std::cout << "Capacity successfully updated!\n";
+            log_event(std::format("Capacity of '{}' changed to {}", facility.get_name(), newCap));
         }
         else if (editChoice == 3) {
             facility.clear_and_reset_sports();
             std::cout << "Sports successfully updated!\n";
+            log_event(std::format("Sports of '{}' replaced", facility.get_name()));
         }
         else {
             throw InvalidDataException("edit choice", std::format("choose 1, 2 or 3 (got {})", editChoice));
@@ -209,6 +226,7 @@ void SportComplex::add_coach_menu() {
         int maxGroup = read_int("Enter coach max group size: ", "coach max group size");
 
         facility.add_coach(lastName, sport, maxGroup);
+        log_event(std::format("Coach {} ({}) added to '{}'", lastName, sport, facility.get_name()));
     }
     catch (const InvalidDataException& e) {
         std::cout << std::format("[INVALID DATA] {}\nNo coach was added. Check '{}' and enter the coach data again.\n", e.what(), e.get_field());
@@ -241,6 +259,7 @@ void SportComplex::enroll_to_coach_menu() {
         int people = read_int("Enter number of athletes to enroll: ", "number of athletes");
 
         facility.enroll_to_coach(coachName, people);
+        log_event(std::format("{} athletes enrolled to coach {} in '{}'", people, coachName, facility.get_name()));
     }
     catch (const InvalidDataException& e) {
         std::cout << std::format("[INVALID DATA] {}\nNobody was enrolled. Check '{}' and try again.\n", e.what(), e.get_field());
@@ -278,9 +297,10 @@ void SportComplex::remove_facility_by_index_menu() {
         if (halls.empty()) return;
         std::size_t number = read_number("Enter facility number to remove (or 0 to cancel): ", "facility number");
         if (number == 0) return;
-        facility_at(number);
+        const std::string removedName = facility_at(number).get_name();
         halls.remove(number - 1);
         std::cout << "Facility successfully removed!\n";
+        log_event(std::format("Facility removed: {}", removedName));
     }
     catch (const InvalidDataException& e) {
         std::cout << std::format("[INVALID DATA] {}\nNothing was removed. Enter a valid whole number for '{}'.\n", e.what(), e.get_field());
@@ -300,6 +320,7 @@ void SportComplex::clear_facilities_menu() {
         if (confirm == 1) {
             halls.clear();
             std::cout << std::format("Complex cleared. Facilities count: {}\n", halls.get_size());
+            log_event("All facilities removed from the complex");
         }
         else {
             std::cout << "Cancelled.\n";
@@ -395,8 +416,8 @@ void SportComplex::search_coaches_menu() const {
             std::size_t total = 0;
             for (const auto& hall : halls) {
                 Collection<Coach> found = (choice == 1)
-                    ? filter_collection(hall->get_coaches(), [&sport](const Coach& c) { return c.get_sport() == sport; })
-                    : filter_collection(hall->get_coaches(), [minGroup](const Coach& c) { return c.get_max_group_size() >= minGroup; });
+                    ? filter_collection(hall->get_coaches_collection(), [&sport](const Coach& c) { return c.get_sport() == sport; })
+                    : filter_collection(hall->get_coaches_collection(), [minGroup](const Coach& c) { return c.get_max_group_size() >= minGroup; });
                 if (!found.empty()) {
                     std::cout << std::format("[{}]\n", hall->get_name());
                     std::cout << found;
@@ -433,7 +454,7 @@ void SportComplex::show_coach_by_index_menu() const {
         if (number == 0) return;
         const Facility& facility = facility_at(number);
 
-        std::cout << std::format("\nCoaches in this facility ({}):\n", facility.get_coaches().get_size());
+        std::cout << std::format("\nCoaches in this facility ({}):\n", facility.get_coaches().size());
         facility.show_coaches();
         if (facility.get_coaches().empty()) return;
         std::size_t coachNumber = read_number("Enter coach number: ", "coach number");
@@ -462,13 +483,16 @@ void SportComplex::remove_coach_menu() {
         if (choice == 1) {
             std::size_t coachNumber = read_number("Enter coach number: ", "coach number");
             facility.remove_coach_at(coachNumber);
+            log_event(std::format("Coach #{} removed from '{}'", coachNumber, facility.get_name()));
         }
         else if (choice == 2) {
             std::string lastName = read_line("Enter coach last name: ", "coach last name");
             facility.remove_coach(lastName);
+            log_event(std::format("Coach {} removed from '{}'", lastName, facility.get_name()));
         }
         else if (choice == 3) {
             facility.clear_coaches();
+            log_event(std::format("All coaches removed from '{}'", facility.get_name()));
         }
         else {
             throw InvalidDataException("remove choice", std::format("choose 1-3 (got {})", choice));
@@ -496,8 +520,8 @@ void SportComplex::manage_sports_menu() {
         if (number == 0) return;
         Facility& facility = facility_at(number);
 
-        std::cout << std::format("\nSports of '{}' ({}):\n", facility.get_name(), facility.get_sports().get_size());
-        std::cout << facility.get_sports();
+        std::cout << std::format("\nSports of '{}' ({}):\n", facility.get_name(), facility.get_sports().size());
+        print_sports(facility.get_sports());
         std::cout << "1. Get sport by number\n2. Add sport\n3. Remove sport by number\n4. Check if sport is available\n5. Remove all sports (clear)\n";
         int choice = read_int("Choice: ", "sports choice");
 
@@ -509,11 +533,13 @@ void SportComplex::manage_sports_menu() {
             std::string sport = read_line("Enter sport: ", "sport");
             facility.add_sport(sport);
             std::cout << "Sport added.\n";
+            log_event(std::format("Sport '{}' added to '{}'", sport, facility.get_name()));
         }
         else if (choice == 3) {
             std::size_t sportNumber = read_number("Enter sport number: ", "sport number");
             facility.remove_sport(sportNumber);
             std::cout << "Sport removed.\n";
+            log_event(std::format("Sport #{} removed from '{}'", sportNumber, facility.get_name()));
         }
         else if (choice == 4) {
             std::string sport = read_line("Enter sport: ", "sport");
@@ -522,6 +548,7 @@ void SportComplex::manage_sports_menu() {
         else if (choice == 5) {
             facility.clear_sports();
             std::cout << "All sports removed.\n";
+            log_event(std::format("All sports removed from '{}'", facility.get_name()));
         }
         else {
             throw InvalidDataException("sports choice", std::format("choose 1-5 (got {})", choice));
@@ -564,7 +591,9 @@ SportComplex& SportComplex::operator--() {
     if (halls.empty()) {
         throw InvalidOperationException(std::format("no facilities to remove in '{}'!", complexName));
     }
+    const std::string removedName = halls.get(halls.get_size() - 1)->get_name();
     halls.remove(halls.get_size() - 1);
+    log_event(std::format("Last facility removed: {}", removedName));
     return *this;
 }
 
