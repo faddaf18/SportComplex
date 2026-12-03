@@ -24,8 +24,7 @@
 namespace app_detail {
 
     bool try_restore_state(SportComplex& complex) {
-        std::error_code existsError;
-        if (!std::filesystem::exists(std::string(SportComplex::DEFAULT_STATE_FILE), existsError)) {
+        if (std::error_code existsError; !std::filesystem::exists(std::string(SportComplex::DEFAULT_STATE_FILE), existsError)) {
             return false;
         }
         std::size_t errorLine = 0;
@@ -211,7 +210,7 @@ namespace app_detail {
         }
     }
 
-    void save_state_on_exit(SportComplex& complex) {
+    void save_state_on_exit(const SportComplex& complex) {
         try {
             complex.save_state(std::string(SportComplex::DEFAULT_STATE_FILE));
             std::cout << std::format("State saved to '{}'.\n", SportComplex::DEFAULT_STATE_FILE);

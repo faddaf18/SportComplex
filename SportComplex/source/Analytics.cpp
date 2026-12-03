@@ -28,10 +28,10 @@ namespace analytics {
             }
         }
 
-        bool comes_first(const Facility& first, const Facility& second, SortKey key, bool ascending) {
-            if (facility_less(first, second, key)) return ascending;
-            if (facility_less(second, first, key)) return !ascending;
-            return first.get_name() < second.get_name();
+        bool comes_first(const Facility& lhs, const Facility& rhs, SortKey key, bool ascending) {
+            if (facility_less(lhs, rhs, key)) return ascending;
+            if (facility_less(rhs, lhs, key)) return !ascending;
+            return lhs.get_name() < rhs.get_name();
         }
     }
 

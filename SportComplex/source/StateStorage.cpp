@@ -33,32 +33,36 @@ namespace storage_detail {
         return result;
     }
 
-    void append_escaped_char(std::string& field, const std::string& text, std::size_t& index, const std::string& path, std::size_t line) {
-        if (++index >= text.size()) {
-            throw InvalidFileFormatException(path, line, "line ends with an incomplete escape sequence");
-        }
-        switch (text[index]) {
-        case '\\': field += '\\'; break;
-        case ';':  field += ';'; break;
-        case 'n':  field += '\n'; break;
-        case 'r':  field += '\r'; break;
+    char unescape_char(char code, const std::string& path, std::size_t line) {
+        switch (code) {
+        case '\\': return '\\';
+        case ';':  return ';';
+        case 'n':  return '\n';
+        case 'r':  return '\r';
         default:
-            throw InvalidFileFormatException(path, line, std::format("unknown escape sequence '\\{}'", text[index]));
+            throw InvalidFileFormatException(path, line, std::format("unknown escape sequence '\\{}'", code));
         }
     }
 
     std::vector<std::string> split_fields(const std::string& text, const std::string& path, std::size_t line) {
         std::vector<std::string> fields(1);
-        for (std::size_t i = 0; i < text.size(); ++i) {
+        std::size_t i = 0;
+        while (i < text.size()) {
             const char c = text[i];
             if (c == ';') {
                 fields.emplace_back();
+                ++i;
             }
             else if (c == '\\') {
-                append_escaped_char(fields.back(), text, i, path, line);
+                if (i + 1 >= text.size()) {
+                    throw InvalidFileFormatException(path, line, "line ends with an incomplete escape sequence");
+                }
+                fields.back() += unescape_char(text[i + 1], path, line);
+                i += 2;
             }
             else {
                 fields.back() += c;
+                ++i;
             }
         }
         return fields;
