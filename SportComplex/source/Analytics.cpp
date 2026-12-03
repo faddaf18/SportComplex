@@ -2,10 +2,15 @@
 #include <algorithm>
 #include <iterator>
 #include <numeric>
+#include <string_view>
 
 namespace analytics {
 
     namespace detail {
+        bool contains_text(std::string_view text, std::string_view part) {
+            return text.find(part) != std::string_view::npos;
+        }
+
         std::vector<const Facility*> snapshot(const Halls& halls) {
             std::vector<const Facility*> result;
             result.reserve(halls.get_size());
@@ -66,7 +71,7 @@ namespace analytics {
             if (filter.type.has_value() && f->get_type_name() != *filter.type) return false;
             if (filter.minCapacity.has_value() && f->get_capacity() < *filter.minCapacity) return false;
             if (filter.sport.has_value() && !f->has_sport(*filter.sport)) return false;
-            if (filter.namePart.has_value() && f->get_name().find(*filter.namePart) == std::string::npos) return false;
+            if (filter.namePart.has_value() && !detail::contains_text(f->get_name(), *filter.namePart)) return false;
             return true;
             });
         return result;
