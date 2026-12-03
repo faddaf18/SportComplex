@@ -14,7 +14,7 @@ public:
     explicit Journal(std::string filePath);
 
     const std::string& get_path() const { return path; }
-    void append(const std::string& message);
+    void append(const std::string_view& message);
     std::vector<std::string> read_all() const;
     const std::deque<std::string>& get_recent() const { return recent; }
 };
