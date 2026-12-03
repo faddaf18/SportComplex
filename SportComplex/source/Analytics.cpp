@@ -8,7 +8,7 @@ namespace analytics {
 
     namespace detail {
         bool contains_text(std::string_view text, std::string_view part) {
-            return text.find(part) != std::string_view::npos;
+            return !std::ranges::search(text, part).empty();
         }
 
         std::vector<const Facility*> snapshot(const Halls& halls) {
