@@ -17,7 +17,7 @@
 #include <system_error>
 #include <vector>
 
-namespace {
+namespace storage_detail {
 
     std::string escape(std::string_view text) {
         std::string result;
@@ -133,22 +133,21 @@ void StateStorage::save(const SportComplex& complex, const std::string& path) {
             throw FileOpenException(path, "saving the state");
         }
         out << std::format("SPORTCOMPLEX-STATE;{}\n", FORMAT_VERSION);
-        out << std::format("COMPLEX;{}\n", escape(complex.get_name()));
+        out << std::format("COMPLEX;{}\n", storage_detail::escape(complex.get_name()));
         for (const auto& hall : complex.get_halls()) {
-            out << std::format("FACILITY;{};{};{};{}\n", facility_token(*hall), escape(hall->get_name()),
-                hall->get_capacity(), facility_extra(*hall));
+            out << std::format("FACILITY;{};{};{};{}\n", storage_detail::facility_token(*hall), storage_detail::escape(hall->get_name()),
+                hall->get_capacity(), storage_detail::facility_extra(*hall));
             ++facilities;
         }
         for (const auto& hall : complex.get_halls()) {
             for (const auto& sport : hall->get_sports()) {
-                out << std::format("SPORT;{};{}\n", escape(hall->get_name()), escape(sport));
+                out << std::format("SPORT;{};{}\n", storage_detail::escape(hall->get_name()), storage_detail::escape(sport));
             }
         }
         for (const auto& hall : complex.get_halls()) {
-            for (const auto& entry : hall->get_coaches()) {
-                const Coach& coach = entry.second;
-                out << std::format("COACH;{};{};{};{};{}\n", escape(hall->get_name()), escape(coach.get_last_name()),
-                    escape(coach.get_sport()), coach.get_max_group_size(), coach.get_current_group_size());
+            for (const auto& [coachKey, coach] : hall->get_coaches()) {
+                out << std::format("COACH;{};{};{};{};{}\n", storage_detail::escape(hall->get_name()), storage_detail::escape(coach.get_last_name()),
+                    storage_detail::escape(coach.get_sport()), coach.get_max_group_size(), coach.get_current_group_size());
                 ++coaches;
             }
         }
@@ -194,22 +193,22 @@ SportComplex StateStorage::load(const std::string& path, std::size_t& line) {
     if (!next_line()) {
         throw InvalidFileFormatException(path, 1, "the file is empty");
     }
-    auto header = split_fields(text, path, line);
+    auto header = storage_detail::split_fields(text, path, line);
     if (header.size() != 2 || header[0] != "SPORTCOMPLEX-STATE") {
         throw InvalidFileFormatException(path, line, "this is not a SportComplex state file");
     }
-    if (parse_int(header[1], "format version", path, line) != FORMAT_VERSION) {
+    if (storage_detail::parse_int(header[1], "format version", path, line) != FORMAT_VERSION) {
         throw InvalidFileFormatException(path, line, std::format("unsupported format version {}", header[1]));
     }
 
     if (!next_line()) {
         throw InvalidFileFormatException(path, line + 1, "the COMPLEX record is missing");
     }
-    auto complexRecord = split_fields(text, path, line);
+    auto complexRecord = storage_detail::split_fields(text, path, line);
     if (complexRecord[0] != "COMPLEX") {
         throw InvalidFileFormatException(path, line, "the COMPLEX record must follow the header");
     }
-    expect_fields(complexRecord, 2, path, line);
+    storage_detail::expect_fields(complexRecord, 2, path, line);
     if (complexRecord[1].empty()) {
         throw InvalidDataException("complex name", "must not be empty");
     }
@@ -221,25 +220,25 @@ SportComplex StateStorage::load(const std::string& path, std::size_t& line) {
 
     while (!ended && next_line()) {
         if (text.empty()) continue;
-        auto f = split_fields(text, path, line);
+        auto f = storage_detail::split_fields(text, path, line);
         const std::string& kind = f[0];
         if (kind == "FACILITY") {
-            expect_fields(f, 5, path, line);
+            storage_detail::expect_fields(f, 5, path, line);
             if (result.find_facility(f[2]) != nullptr) {
-                throw DuplicateIdException("Facility", f[2], where(path, line));
+                throw DuplicateIdException("Facility", f[2], storage_detail::where(path, line));
             }
-            result += make_facility(f, path, line);
+            result += storage_detail::make_facility(f, path, line);
             ++facilities;
         }
         else if (kind == "SPORT") {
-            expect_fields(f, 3, path, line);
-            linked_facility(result, f[1], path, line).add_sport(f[2]);
+            storage_detail::expect_fields(f, 3, path, line);
+            storage_detail::linked_facility(result, f[1], path, line).add_sport(f[2]);
         }
         else if (kind == "COACH") {
-            expect_fields(f, 6, path, line);
-            Facility& owner = linked_facility(result, f[1], path, line);
-            const int maxGroup = parse_int(f[4], "max group size", path, line);
-            const int current = parse_int(f[5], "current group size", path, line);
+            storage_detail::expect_fields(f, 6, path, line);
+            Facility& owner = storage_detail::linked_facility(result, f[1], path, line);
+            const int maxGroup = storage_detail::parse_int(f[4], "max group size", path, line);
+            const int current = storage_detail::parse_int(f[5], "current group size", path, line);
             if (current < 0) {
                 throw InvalidDataException("current group size", std::format("must not be negative (got {})", current));
             }
@@ -251,9 +250,9 @@ SportComplex StateStorage::load(const std::string& path, std::size_t& line) {
             ++coaches;
         }
         else if (kind == "END") {
-            expect_fields(f, 3, path, line);
-            if (parse_int(f[1], "facility count", path, line) != static_cast<int>(facilities) ||
-                parse_int(f[2], "coach count", path, line) != static_cast<int>(coaches)) {
+            storage_detail::expect_fields(f, 3, path, line);
+            if (storage_detail::parse_int(f[1], "facility count", path, line) != static_cast<int>(facilities) ||
+                storage_detail::parse_int(f[2], "coach count", path, line) != static_cast<int>(coaches)) {
                 throw InvalidFileFormatException(path, line, "record counts do not match (the file was cut or edited)");
             }
             ended = true;

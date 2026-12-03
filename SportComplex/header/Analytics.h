@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -13,6 +14,22 @@
 #include "Facility.h"
 
 namespace analytics {
+
+    struct TransparentStringHash {
+        using is_transparent = void;
+
+        std::size_t operator()(std::string_view sv) const noexcept {
+            return std::hash<std::string_view>{}(sv);
+        }
+
+        std::size_t operator()(const std::string& s) const noexcept {
+            return std::hash<std::string_view>{}(s);
+        }
+
+        std::size_t operator()(const char* s) const noexcept {
+            return std::hash<std::string_view>{}(s);
+        }
+    };
 
     using Halls = Collection<std::unique_ptr<Facility>>;
 
@@ -48,10 +65,10 @@ namespace analytics {
     void sort_halls(Halls& halls, SortKey key, bool ascending);
     const Facility* find_extreme(const Halls& halls, SortKey key, bool wantMax);
     std::vector<CoachEntry> all_coaches(const Halls& halls);
-    std::map<std::string, std::vector<const Facility*>> group_by_type(const Halls& halls);
-    std::map<std::string, std::vector<CoachEntry>> group_coaches_by_sport(const Halls& halls);
-    std::unordered_map<std::string, std::size_t> sport_popularity(const Halls& halls);
-    std::set<std::string> distinct_sports(const Halls& halls);
+    std::map<std::string, std::vector<const Facility*>, std::less<>> group_by_type(const Halls& halls);
+    std::map<std::string, std::vector<CoachEntry>, std::less<>> group_coaches_by_sport(const Halls& halls);
+    std::unordered_map<std::string, std::size_t, TransparentStringHash, std::equal_to<>> sport_popularity(const Halls& halls);
+    std::set<std::string, std::less<>> distinct_sports(const Halls& halls);
     Statistics calculate_statistics(const Halls& halls);
     std::string_view sort_key_name(SortKey key);
 }

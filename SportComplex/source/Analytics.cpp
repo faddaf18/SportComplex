@@ -5,7 +5,7 @@
 
 namespace analytics {
 
-    namespace {
+    namespace detail {
         std::vector<const Facility*> snapshot(const Halls& halls) {
             std::vector<const Facility*> result;
             result.reserve(halls.get_size());
@@ -14,68 +14,68 @@ namespace analytics {
             return result;
         }
 
-        bool facility_less(const Facility& a, const Facility& b, SortKey key) {
+        bool facility_less(const Facility& first, const Facility& second, SortKey key) {
+            using enum SortKey;
             switch (key) {
-            case SortKey::Capacity:
-                return a.get_capacity() < b.get_capacity();
-            case SortKey::DailyCapacity:
-                return a.calculate_max_daily_capacity() < b.calculate_max_daily_capacity();
-            case SortKey::Type:
-                return a.get_type_name() < b.get_type_name();
+            case Capacity:
+                return first.get_capacity() < second.get_capacity();
+            case DailyCapacity:
+                return first.calculate_max_daily_capacity() < second.calculate_max_daily_capacity();
+            case Type:
+                return first.get_type_name() < second.get_type_name();
             default:
-                return a.get_name() < b.get_name();
+                return first.get_name() < second.get_name();
             }
+        }
+
+        bool comes_first(const Facility& first, const Facility& second, SortKey key, bool ascending) {
+            if (facility_less(first, second, key)) return ascending;
+            if (facility_less(second, first, key)) return !ascending;
+            return first.get_name() < second.get_name();
         }
     }
 
     std::string_view sort_key_name(SortKey key) {
+        using enum SortKey;
         switch (key) {
-        case SortKey::Capacity: return "capacity";
-        case SortKey::DailyCapacity: return "max daily capacity";
-        case SortKey::Type: return "type";
+        case Capacity: return "capacity";
+        case DailyCapacity: return "max daily capacity";
+        case Type: return "type";
         default: return "name";
         }
     }
 
-    namespace {
-        bool comes_first(const Facility& a, const Facility& b, SortKey key, bool ascending) {
-            if (facility_less(a, b, key)) return ascending;
-            if (facility_less(b, a, key)) return !ascending;
-            return a.get_name() < b.get_name();
-        }
-    }
-
     std::vector<const Facility*> sort_facilities(const Halls& halls, SortKey key, bool ascending) {
-        std::vector<const Facility*> result = snapshot(halls);
+        std::vector<const Facility*> result = detail::snapshot(halls);
         std::sort(result.begin(), result.end(), [key, ascending](const Facility* a, const Facility* b) {
-            return comes_first(*a, *b, key, ascending);
+            return detail::comes_first(*a, *b, key, ascending);
             });
         return result;
     }
 
     void sort_halls(Halls& halls, SortKey key, bool ascending) {
         halls.sort([key, ascending](const std::unique_ptr<Facility>& a, const std::unique_ptr<Facility>& b) {
-            return comes_first(*a, *b, key, ascending);
+            return detail::comes_first(*a, *b, key, ascending);
             });
     }
 
     std::vector<const Facility*> find_facilities(const Halls& halls, const FacilityFilter& filter) {
-        const std::vector<const Facility*> all = snapshot(halls);
+        const std::vector<const Facility*> all = detail::snapshot(halls);
         std::vector<const Facility*> result;
         std::copy_if(all.begin(), all.end(), std::back_inserter(result), [&filter](const Facility* f) {
-            if (filter.type && f->get_type_name() != *filter.type) return false;
-            if (filter.minCapacity && f->get_capacity() < *filter.minCapacity) return false;
-            if (filter.sport && !f->has_sport(*filter.sport)) return false;
-            if (filter.namePart && f->get_name().find(*filter.namePart) == std::string::npos) return false;
+            if (filter.type.has_value() && f->get_type_name() != *filter.type) return false;
+            if (filter.minCapacity.has_value() && f->get_capacity() < *filter.minCapacity) return false;
+            if (filter.sport.has_value() && !f->has_sport(*filter.sport)) return false;
+            if (filter.namePart.has_value() && f->get_name().find(*filter.namePart) == std::string::npos) return false;
             return true;
             });
         return result;
     }
 
     const Facility* find_extreme(const Halls& halls, SortKey key, bool wantMax) {
-        const std::vector<const Facility*> all = snapshot(halls);
+        const std::vector<const Facility*> all = detail::snapshot(halls);
         if (all.empty()) return nullptr;
-        auto less = [key](const Facility* a, const Facility* b) { return facility_less(*a, *b, key); };
+        auto less = [key](const Facility* a, const Facility* b) { return detail::facility_less(*a, *b, key); };
         return wantMax ? *std::max_element(all.begin(), all.end(), less)
             : *std::min_element(all.begin(), all.end(), less);
     }
@@ -83,31 +83,31 @@ namespace analytics {
     std::vector<CoachEntry> all_coaches(const Halls& halls) {
         std::vector<CoachEntry> result;
         std::for_each(halls.begin(), halls.end(), [&result](const std::unique_ptr<Facility>& hall) {
-            for (const auto& entry : hall->get_coaches()) {
-                result.push_back({ hall->get_name(), &entry.second });
+            for (const auto& [coachKey, coach] : hall->get_coaches()) {
+                result.emplace_back(hall->get_name(), &coach);
             }
             });
         return result;
     }
 
-    std::map<std::string, std::vector<const Facility*>> group_by_type(const Halls& halls) {
-        std::map<std::string, std::vector<const Facility*>> groups;
+    std::map<std::string, std::vector<const Facility*>, std::less<>> group_by_type(const Halls& halls) {
+        std::map<std::string, std::vector<const Facility*>, std::less<>> groups;
         std::for_each(halls.begin(), halls.end(), [&groups](const std::unique_ptr<Facility>& hall) {
             groups[std::string(hall->get_type_name())].push_back(hall.get());
             });
         return groups;
     }
 
-    std::map<std::string, std::vector<CoachEntry>> group_coaches_by_sport(const Halls& halls) {
-        std::map<std::string, std::vector<CoachEntry>> groups;
+    std::map<std::string, std::vector<CoachEntry>, std::less<>> group_coaches_by_sport(const Halls& halls) {
+        std::map<std::string, std::vector<CoachEntry>, std::less<>> groups;
         for (const CoachEntry& entry : all_coaches(halls)) {
             groups[std::string(entry.coach->get_sport())].push_back(entry);
         }
         return groups;
     }
 
-    std::unordered_map<std::string, std::size_t> sport_popularity(const Halls& halls) {
-        std::unordered_map<std::string, std::size_t> popularity;
+    std::unordered_map<std::string, std::size_t, TransparentStringHash, std::equal_to<>> sport_popularity(const Halls& halls) {
+        std::unordered_map<std::string, std::size_t, TransparentStringHash, std::equal_to<>> popularity;
         std::for_each(halls.begin(), halls.end(), [&popularity](const std::unique_ptr<Facility>& hall) {
             for (const auto& sport : hall->get_sports()) {
                 ++popularity[sport];
@@ -116,8 +116,8 @@ namespace analytics {
         return popularity;
     }
 
-    std::set<std::string> distinct_sports(const Halls& halls) {
-        std::set<std::string> sports;
+    std::set<std::string, std::less<>> distinct_sports(const Halls& halls) {
+        std::set<std::string, std::less<>> sports;
         std::for_each(halls.begin(), halls.end(), [&sports](const std::unique_ptr<Facility>& hall) {
             sports.insert(hall->get_sports().begin(), hall->get_sports().end());
             });
@@ -126,7 +126,7 @@ namespace analytics {
 
     Statistics calculate_statistics(const Halls& halls) {
         Statistics stats;
-        const std::vector<const Facility*> all = snapshot(halls);
+        const std::vector<const Facility*> all = detail::snapshot(halls);
         stats.facilities = all.size();
         stats.totalCapacity = std::accumulate(all.begin(), all.end(), 0,
             [](int sum, const Facility* f) { return sum + f->get_capacity(); });

@@ -11,7 +11,7 @@
 using input::read_int;
 using input::read_line;
 
-namespace {
+namespace analysis_detail {
     void print_facility_line(std::size_t number, const Facility& f) {
         std::cout << std::format("{}. {} ({}) | capacity {} | per day {}\n", number, f.get_name(),
             f.get_type_name(), f.get_capacity(), f.calculate_max_daily_capacity());
@@ -55,7 +55,7 @@ void SportComplex::sort_facilities_menu() {
             analytics::sort_key_name(key), direction);
         std::size_t number = 0;
         std::for_each(halls.begin(), halls.end(), [&number](const std::unique_ptr<Facility>& hall) {
-            print_facility_line(++number, *hall);
+            analysis_detail::print_facility_line(++number, *hall);
             });
         log_event(std::format("Facilities sorted by {} ({})", analytics::sort_key_name(key), direction));
     }
@@ -78,9 +78,9 @@ void SportComplex::min_max_menu() const {
             const Facility* smallest = analytics::find_extreme(halls, key, false);
             const Facility* largest = analytics::find_extreme(halls, key, true);
             std::cout << std::format("Minimum ({}):\n", analytics::sort_key_name(key));
-            print_facility_line(1, *smallest);
+            analysis_detail::print_facility_line(1, *smallest);
             std::cout << std::format("Maximum ({}):\n", analytics::sort_key_name(key));
-            print_facility_line(1, *largest);
+            analysis_detail::print_facility_line(1, *largest);
         }
         else if (choice == 3 || choice == 4) {
             const std::vector<analytics::CoachEntry> coaches = analytics::all_coaches(halls);
@@ -116,7 +116,7 @@ void SportComplex::group_menu() const {
         const int choice = read_int("Choice: ", "grouping");
         if (choice == 1) {
             for (const auto& [type, members] : analytics::group_by_type(halls)) {
-                std::cout << std::format("{} ({}): {}\n", type, members.size(), join_names(members));
+                std::cout << std::format("{} ({}): {}\n", type, members.size(), analysis_detail::join_names(members));
             }
         }
         else if (choice == 2) {
@@ -177,16 +177,16 @@ void SportComplex::advanced_search_menu() const {
         }
         if (minCapacity > 0) filter.minCapacity = minCapacity;
 
-        const std::string sport = read_line("Sport (empty - any): ", "sport");
-        if (!sport.empty()) {
+        if (const std::string sport = read_line("Sport (empty - any): ", "sport"); !sport.empty()) {
             filter.sport = sport;
             const auto known = analytics::distinct_sports(halls);
-            if (std::find(known.begin(), known.end(), sport) == known.end()) {
+            if (!known.contains(sport)) {
                 std::cout << std::format("Note: no facility offers '{}' now.\n", sport);
             }
         }
-        const std::string namePart = read_line("Part of the name (empty - any): ", "name");
-        if (!namePart.empty()) filter.namePart = namePart;
+        if (const std::string namePart = read_line("Part of the name (empty - any): ", "name"); !namePart.empty()) {
+            filter.namePart = namePart;
+        }
 
         const auto found = analytics::find_facilities(halls, filter);
         if (found.empty()) {
@@ -194,7 +194,7 @@ void SportComplex::advanced_search_menu() const {
             return;
         }
         std::cout << std::format("\nFound facilities: {}\n", found.size());
-        print_facilities(found);
+        analysis_detail::print_facilities(found);
     }
     catch (const InvalidDataException& e) {
         std::cout << std::format("[INVALID DATA] {}\nThe multi-criteria search was not performed.\n", e.what());
