@@ -19,7 +19,7 @@ namespace analysis_detail {
 
     void print_facilities(const std::vector<const Facility*>& facilities) {
         std::size_t number = 0;
-        std::for_each(facilities.begin(), facilities.end(), [&number](const Facility* f) {
+        std::ranges::for_each(facilities, [&number](const Facility* f) {
             print_facility_line(++number, *f);
             });
     }
@@ -54,7 +54,7 @@ void SportComplex::sort_facilities_menu() {
         std::cout << std::format("\nFacilities sorted by {} ({}) and stored in this order:\n",
             analytics::sort_key_name(key), direction);
         std::size_t number = 0;
-        std::for_each(halls.begin(), halls.end(), [&number](const std::unique_ptr<Facility>& hall) {
+        std::ranges::for_each(halls, [&number](const std::unique_ptr<Facility>& hall) {
             analysis_detail::print_facility_line(++number, *hall);
             });
         log_event(std::format("Facilities sorted by {} ({})", analytics::sort_key_name(key), direction));
@@ -91,7 +91,7 @@ void SportComplex::min_max_menu() const {
             auto value = [choice](const analytics::CoachEntry& e) {
                 return choice == 3 ? e.coach->get_current_group_size() : e.coach->get_max_group_size();
                 };
-            const auto [smallest, largest] = std::minmax_element(coaches.begin(), coaches.end(),
+            const auto [smallest, largest] = std::ranges::minmax_element(coaches,
                 [&value](const analytics::CoachEntry& a, const analytics::CoachEntry& b) { return value(a) < value(b); });
             std::cout << "Minimum: " << *smallest->coach << std::format(" | facility {}\n", smallest->facility);
             std::cout << "Maximum: " << *largest->coach << std::format(" | facility {}\n", largest->facility);
@@ -124,7 +124,7 @@ void SportComplex::group_menu() const {
             if (groups.empty()) std::cout << "No coaches in the complex.\n";
             for (const auto& [sport, members] : groups) {
                 std::cout << std::format("{} ({}):\n", sport, members.size());
-                std::for_each(members.begin(), members.end(), [](const analytics::CoachEntry& e) {
+                std::ranges::for_each(members, [](const analytics::CoachEntry& e) {
                     std::cout << std::format("  {} - {}\n", e.coach->get_last_name(), e.facility);
                     });
             }
@@ -132,7 +132,7 @@ void SportComplex::group_menu() const {
         else if (choice == 3) {
             const auto popularity = analytics::sport_popularity(halls);
             std::vector<std::pair<std::string, std::size_t>> ranking(popularity.begin(), popularity.end());
-            std::sort(ranking.begin(), ranking.end(), [](const auto& a, const auto& b) {
+            std::ranges::sort(ranking, [](const auto& a, const auto& b) {
                 return a.second != b.second ? a.second > b.second : a.first < b.first;
                 });
             if (ranking.empty()) std::cout << "No sports in the complex.\n";
@@ -143,7 +143,7 @@ void SportComplex::group_menu() const {
         else if (choice == 4) {
             const auto sports = analytics::distinct_sports(halls);
             std::cout << std::format("Distinct sports ({}):\n", sports.size());
-            std::copy(sports.begin(), sports.end(), std::ostream_iterator<std::string>(std::cout, "\n"));
+            std::ranges::copy(sports, std::ostream_iterator<std::string>(std::cout, "\n"));
         }
         else {
             throw InvalidDataException("grouping", std::format("choose 1-4 (got {})", choice));
@@ -215,15 +215,15 @@ void SportComplex::detailed_statistics_menu() const {
         stats.coaches, stats.athletes, stats.fullGroups, stats.averageGroupFill);
 
     std::vector<std::string> types;
-    std::transform(halls.begin(), halls.end(), std::back_inserter(types), [](const std::unique_ptr<Facility>& hall) {
+    std::ranges::transform(halls, std::back_inserter(types), [](const std::unique_ptr<Facility>& hall) {
         return std::string(hall->get_type_name());
         });
     std::cout << std::format("Gyms: {}, Swimming pools: {}, Stadiums: {}\n",
-        std::count(types.begin(), types.end(), "Gym"),
-        std::count(types.begin(), types.end(), "Swimming Pool"),
-        std::count(types.begin(), types.end(), "Stadium"));
+        std::ranges::count(types, "Gym"),
+        std::ranges::count(types, "Swimming Pool"),
+        std::ranges::count(types, "Stadium"));
     std::cout << std::format("Facilities with capacity above average: {}\n",
-        std::count_if(halls.begin(), halls.end(), [&stats](const std::unique_ptr<Facility>& hall) {
+        std::ranges::count_if(halls, [&stats](const std::unique_ptr<Facility>& hall) {
             return hall->get_capacity() > stats.averageCapacity;
             }));
 }
@@ -235,5 +235,5 @@ void SportComplex::recent_events_menu() const {
         return;
     }
     std::cout << std::format("\n=== Last {} events of this session ===\n", recent.size());
-    std::copy(recent.begin(), recent.end(), std::ostream_iterator<std::string>(std::cout, "\n"));
+    std::ranges::copy(recent, std::ostream_iterator<std::string>(std::cout, "\n"));
 }

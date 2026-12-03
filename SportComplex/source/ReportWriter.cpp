@@ -36,7 +36,7 @@ void ReportWriter::write(const SportComplex& complex, const std::string& path) {
 
     out << "\n2. COACHES\n";
     std::vector<analytics::CoachEntry> coaches = analytics::all_coaches(halls);
-    std::sort(coaches.begin(), coaches.end(), [](const analytics::CoachEntry& a, const analytics::CoachEntry& b) {
+    std::ranges::sort(coaches, [](const analytics::CoachEntry& a, const analytics::CoachEntry& b) {
         return a.coach->get_current_group_size() > b.coach->get_current_group_size();
         });
     if (coaches.empty()) {
@@ -44,7 +44,7 @@ void ReportWriter::write(const SportComplex& complex, const std::string& path) {
     }
     else {
         out << std::format("{:<20} {:<14} {:<14} {}\n", "Facility", "Coach", "Sport", "Group");
-        std::for_each(coaches.begin(), coaches.end(), [&out](const analytics::CoachEntry& e) {
+        std::ranges::for_each(coaches, [&out](const analytics::CoachEntry& e) {
             out << std::format("{:<20} {:<14} {:<14} {}/{}\n", e.facility, e.coach->get_last_name(),
                 e.coach->get_sport(), e.coach->get_current_group_size(), e.coach->get_max_group_size());
             });
@@ -58,7 +58,7 @@ void ReportWriter::write(const SportComplex& complex, const std::string& path) {
     out << "\n4. SPORTS (number of facilities offering the sport)\n";
     auto popularity = analytics::sport_popularity(halls);
     std::vector<std::pair<std::string, std::size_t>> sports(popularity.begin(), popularity.end());
-    std::sort(sports.begin(), sports.end(), [](const auto& a, const auto& b) {
+    std::ranges::sort(sports, [](const auto& a, const auto& b) {
         return a.second != b.second ? a.second > b.second : a.first < b.first;
         });
     for (const auto& [sport, count] : sports) {

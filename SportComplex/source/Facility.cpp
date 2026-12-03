@@ -42,10 +42,9 @@ void Facility::remove_sport(std::size_t number) {
     }
     auto sportIt = std::next(sports.begin(), static_cast<std::ptrdiff_t>(number - 1));
     const std::string sportName = *sportIt;
-    auto user = std::ranges::find_if(coaches, [&sportName](const auto& entry) {
+    if (auto user = std::ranges::find_if(coaches, [&sportName](const auto& entry) {
         return entry.second.get_sport() == sportName;
-        });
-    if (user != coaches.end()) {
+        }); user != coaches.end()) {
         throw BrokenRelationException(std::format("coach {} works in sport '{}' of facility '{}'.",
             user->second.get_last_name(), sportName, name));
     }
@@ -86,10 +85,10 @@ void Facility::clear_and_reset_sports() {
             throw DuplicateIdException("Sport", sport, "the new sports list");
         }
     }
-    for (const auto& entry : coaches) {
-        if (!newSports.contains(entry.second.get_sport())) {
+    for (const auto& [coachKey, coach] : coaches) {
+        if (!newSports.contains(coach.get_sport())) {
             throw BrokenRelationException(std::format("coach {} works in sport '{}' which is absent from the new list.",
-                entry.second.get_last_name(), entry.second.get_sport()));
+                coach.get_last_name(), coach.get_sport()));
         }
     }
     sports = std::move(newSports);
@@ -99,10 +98,9 @@ void Facility::set_capacity(int newCap) {
     if (newCap <= 0) {
         throw InvalidDataException("capacity", std::format("must be greater than 0 (got {})", newCap));
     }
-    auto tooBig = std::ranges::find_if(coaches, [newCap](const auto& entry) {
+    if (auto tooBig = std::ranges::find_if(coaches, [newCap](const auto& entry) {
         return entry.second.get_max_group_size() > newCap;
-        });
-    if (tooBig != coaches.end()) {
+        }); tooBig != coaches.end()) {
         throw ConstraintViolationException("capacity",
             std::format("Capacity {} is less than the group size of coach {} ({}).",
                 newCap, tooBig->second.get_last_name(), tooBig->second.get_max_group_size()));
@@ -139,7 +137,7 @@ void Facility::add_coach(Coach coach) {
         throw ConstraintViolationException("facility capacity",
             std::format("Coach group size ({}) exceeds facility capacity ({}).", coach.get_max_group_size(), capacity));
     }
-    coaches.emplace(lastName, std::move(coach));
+    coaches.try_emplace(lastName, std::move(coach));
 }
 
 void Facility::enroll_to_coach(std::string_view coachLastName, int people) {
@@ -187,8 +185,8 @@ const Coach& Facility::get_coach_at(std::size_t number) const {
 
 Collection<Coach> Facility::get_coaches_collection() const {
     Collection<Coach> result;
-    for (const auto& entry : coaches) {
-        result.add(entry.second);
+    for (const auto& [coachKey, coach] : coaches) {
+        result.add(coach);
     }
     return result;
 }
@@ -199,9 +197,9 @@ void Facility::show_coaches() const {
         return;
     }
     std::size_t number = 1;
-    for (const auto& entry : coaches) {
+    for (const auto& [coachKey, coach] : coaches) {
         std::cout << number++ << ". ";
-        entry.second.print_info();
+        coach.print_info();
     }
 }
 
@@ -222,10 +220,9 @@ void Facility::print_full_info(std::ostream& os) const {
         os << "  None\n";
     }
     else {
-        for (const auto& entry : coaches) {
-            const Coach& c = entry.second;
+        for (const auto& [coachKey, coach] : coaches) {
             os << std::format("  - {} ({}, Group: {}/{})\n",
-                c.get_last_name(), c.get_sport(), c.get_current_group_size(), c.get_max_group_size());
+                coach.get_last_name(), coach.get_sport(), coach.get_current_group_size(), coach.get_max_group_size());
         }
     }
 }

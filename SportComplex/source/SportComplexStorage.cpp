@@ -23,7 +23,7 @@ static std::string ask_file_name(std::string_view defaultName) {
 }
 
 Facility* SportComplex::find_facility(std::string_view name) {
-    auto* hall = halls.find_if([name](const std::unique_ptr<Facility>& f) { return f->get_name() == name; });
+    const auto* hall = halls.find_if([name](const std::unique_ptr<Facility>& f) { return f->get_name() == name; });
     return hall != nullptr ? hall->get() : nullptr;
 }
 
@@ -109,7 +109,7 @@ void SportComplex::show_journal_menu() const {
             return;
         }
         std::cout << std::format("\n=== Journal '{}' ({} records) ===\n", journal.get_path(), lines.size());
-        std::for_each(lines.begin(), lines.end(), [](const std::string& record) { std::cout << record << "\n"; });
+        std::ranges::for_each(lines, [](const std::string& record) { std::cout << record << "\n"; });
     }
     catch (const FileOpenException& e) {
         std::cout << std::format("[FILE NOT OPENED] {}\nThe journal is created by the first recorded event.\n", e.what());

@@ -40,7 +40,7 @@ static void print_sports(const std::set<std::string, std::less<>>& sports) {
         return;
     }
     std::size_t number = 0;
-    std::for_each(sports.begin(), sports.end(), [&number](const std::string& sport) {
+    std::ranges::for_each(sports, [&number](const std::string& sport) {
         std::cout << std::format("  {}. {}\n", ++number, sport);
         });
 }
@@ -48,8 +48,8 @@ static void print_sports(const std::set<std::string, std::less<>>& sports) {
 static Collection<Coach> collect_all_coaches(const Collection<std::unique_ptr<Facility>>& halls) {
     Collection<Coach> all;
     for (const auto& hall : halls) {
-        for (const auto& entry : hall->get_coaches()) {
-            all.add(entry.second);
+        for (const auto& [coachKey, coach] : hall->get_coaches()) {
+            all.add(coach);
         }
     }
     return all;

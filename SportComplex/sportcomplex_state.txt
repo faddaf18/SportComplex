@@ -3,13 +3,15 @@ COMPLEX;Student Complex
 FACILITY;GYM;Power Gym;30;15
 FACILITY;POOL;Blue Wave;50;6
 FACILITY;STADIUM;Central Arena;200;1
+FACILITY;STADIUM;Prikolnoe;1000;1
 SPORT;Power Gym;Fitness
 SPORT;Power Gym;Powerlifting
 SPORT;Blue Wave;Swimming
 SPORT;Blue Wave;Water Polo
 SPORT;Central Arena;Athletics
 SPORT;Central Arena;Football
+SPORT;Prikolnoe;Rigby
 COACH;Power Gym;Smith;Fitness;15;0
 COACH;Blue Wave;Johnson;Swimming;12;0
 COACH;Central Arena;Williams;Football;20;0
-END;3;3
+END;4;3

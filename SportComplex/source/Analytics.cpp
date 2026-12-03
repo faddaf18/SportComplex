@@ -9,7 +9,7 @@ namespace analytics {
         std::vector<const Facility*> snapshot(const Halls& halls) {
             std::vector<const Facility*> result;
             result.reserve(halls.get_size());
-            std::transform(halls.begin(), halls.end(), std::back_inserter(result),
+            std::ranges::transform(halls, std::back_inserter(result),
                 [](const std::unique_ptr<Facility>& hall) { return hall.get(); });
             return result;
         }
@@ -47,7 +47,7 @@ namespace analytics {
 
     std::vector<const Facility*> sort_facilities(const Halls& halls, SortKey key, bool ascending) {
         std::vector<const Facility*> result = detail::snapshot(halls);
-        std::sort(result.begin(), result.end(), [key, ascending](const Facility* a, const Facility* b) {
+        std::ranges::sort(result, [key, ascending](const Facility* a, const Facility* b) {
             return detail::comes_first(*a, *b, key, ascending);
             });
         return result;
@@ -62,7 +62,7 @@ namespace analytics {
     std::vector<const Facility*> find_facilities(const Halls& halls, const FacilityFilter& filter) {
         const std::vector<const Facility*> all = detail::snapshot(halls);
         std::vector<const Facility*> result;
-        std::copy_if(all.begin(), all.end(), std::back_inserter(result), [&filter](const Facility* f) {
+        std::ranges::copy_if(all, std::back_inserter(result), [&filter](const Facility* f) {
             if (filter.type.has_value() && f->get_type_name() != *filter.type) return false;
             if (filter.minCapacity.has_value() && f->get_capacity() < *filter.minCapacity) return false;
             if (filter.sport.has_value() && !f->has_sport(*filter.sport)) return false;
@@ -76,13 +76,13 @@ namespace analytics {
         const std::vector<const Facility*> all = detail::snapshot(halls);
         if (all.empty()) return nullptr;
         auto less = [key](const Facility* a, const Facility* b) { return detail::facility_less(*a, *b, key); };
-        return wantMax ? *std::max_element(all.begin(), all.end(), less)
-            : *std::min_element(all.begin(), all.end(), less);
+        return wantMax ? *std::ranges::max_element(all, less)
+            : *std::ranges::min_element(all, less);
     }
 
     std::vector<CoachEntry> all_coaches(const Halls& halls) {
         std::vector<CoachEntry> result;
-        std::for_each(halls.begin(), halls.end(), [&result](const std::unique_ptr<Facility>& hall) {
+        std::ranges::for_each(halls, [&result](const std::unique_ptr<Facility>& hall) {
             for (const auto& [coachKey, coach] : hall->get_coaches()) {
                 result.emplace_back(hall->get_name(), &coach);
             }
@@ -92,7 +92,7 @@ namespace analytics {
 
     std::map<std::string, std::vector<const Facility*>, std::less<>> group_by_type(const Halls& halls) {
         std::map<std::string, std::vector<const Facility*>, std::less<>> groups;
-        std::for_each(halls.begin(), halls.end(), [&groups](const std::unique_ptr<Facility>& hall) {
+        std::ranges::for_each(halls, [&groups](const std::unique_ptr<Facility>& hall) {
             groups[std::string(hall->get_type_name())].push_back(hall.get());
             });
         return groups;
@@ -108,7 +108,7 @@ namespace analytics {
 
     std::unordered_map<std::string, std::size_t, TransparentStringHash, std::equal_to<>> sport_popularity(const Halls& halls) {
         std::unordered_map<std::string, std::size_t, TransparentStringHash, std::equal_to<>> popularity;
-        std::for_each(halls.begin(), halls.end(), [&popularity](const std::unique_ptr<Facility>& hall) {
+        std::ranges::for_each(halls, [&popularity](const std::unique_ptr<Facility>& hall) {
             for (const auto& sport : hall->get_sports()) {
                 ++popularity[sport];
             }
@@ -118,7 +118,7 @@ namespace analytics {
 
     std::set<std::string, std::less<>> distinct_sports(const Halls& halls) {
         std::set<std::string, std::less<>> sports;
-        std::for_each(halls.begin(), halls.end(), [&sports](const std::unique_ptr<Facility>& hall) {
+        std::ranges::for_each(halls, [&sports](const std::unique_ptr<Facility>& hall) {
             sports.insert(hall->get_sports().begin(), hall->get_sports().end());
             });
         return sports;
@@ -134,7 +134,7 @@ namespace analytics {
             [](int sum, const Facility* f) { return sum + f->calculate_max_daily_capacity(); });
         if (!all.empty()) {
             stats.averageCapacity = static_cast<double>(stats.totalCapacity) / static_cast<double>(all.size());
-            auto [smallest, largest] = std::minmax_element(all.begin(), all.end(),
+            auto [smallest, largest] = std::ranges::minmax_element(all,
                 [](const Facility* a, const Facility* b) { return a->get_capacity() < b->get_capacity(); });
             stats.smallest = *smallest;
             stats.largest = *largest;
@@ -144,7 +144,7 @@ namespace analytics {
         stats.coaches = coaches.size();
         stats.athletes = std::accumulate(coaches.begin(), coaches.end(), std::size_t{ 0 },
             [](std::size_t sum, const CoachEntry& e) { return sum + static_cast<std::size_t>(e.coach->get_current_group_size()); });
-        stats.fullGroups = static_cast<std::size_t>(std::count_if(coaches.begin(), coaches.end(),
+        stats.fullGroups = static_cast<std::size_t>(std::ranges::count_if(coaches,
             [](const CoachEntry& e) { return e.coach->get_current_group_size() == e.coach->get_max_group_size(); }));
         if (!coaches.empty()) {
             const double fillSum = std::accumulate(coaches.begin(), coaches.end(), 0.0,
