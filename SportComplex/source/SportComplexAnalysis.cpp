@@ -33,7 +33,7 @@ namespace {
     }
 }
 
-void SportComplex::sort_facilities_menu() const {
+void SportComplex::sort_facilities_menu() {
     try {
         if (halls.empty()) {
             std::cout << "No facilities in the complex.\n";
@@ -49,9 +49,15 @@ void SportComplex::sort_facilities_menu() const {
             throw InvalidDataException("sort order", std::format("choose 1 or 2 (got {})", order));
         }
         const auto key = static_cast<analytics::SortKey>(keyChoice - 1);
-        std::cout << std::format("\nFacilities sorted by {} ({}):\n", analytics::sort_key_name(key),
-            order == 1 ? "ascending" : "descending");
-        print_facilities(analytics::sort_facilities(halls, key, order == 1));
+        analytics::sort_halls(halls, key, order == 1);
+        const std::string_view direction = (order == 1) ? "ascending" : "descending";
+        std::cout << std::format("\nFacilities sorted by {} ({}) and stored in this order:\n",
+            analytics::sort_key_name(key), direction);
+        std::size_t number = 0;
+        std::for_each(halls.begin(), halls.end(), [&number](const std::unique_ptr<Facility>& hall) {
+            print_facility_line(++number, *hall);
+            });
+        log_event(std::format("Facilities sorted by {} ({})", analytics::sort_key_name(key), direction));
     }
     catch (const InvalidDataException& e) {
         std::cout << std::format("[INVALID DATA] {}\nThe sorting was not performed, the order of facilities is unchanged.\n", e.what());

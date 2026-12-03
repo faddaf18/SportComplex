@@ -45,6 +45,7 @@ namespace analytics {
 
     std::vector<const Facility*> sort_facilities(const Halls& halls, SortKey key, bool ascending);
     std::vector<const Facility*> find_facilities(const Halls& halls, const FacilityFilter& filter);
+    void sort_halls(Halls& halls, SortKey key, bool ascending);
     const Facility* find_extreme(const Halls& halls, SortKey key, bool wantMax);
     std::vector<CoachEntry> all_coaches(const Halls& halls);
     std::map<std::string, std::vector<const Facility*>> group_by_type(const Halls& halls);

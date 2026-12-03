@@ -46,6 +46,12 @@ public:
         return before - items.size();
     }
 
+    // Сортировка на месте (stable_sort: элементы с равным ключом сохраняют порядок; работает и с unique_ptr)
+    template <typename Compare>
+    void sort(Compare comp) {
+        std::stable_sort(items.begin(), items.end(), comp);
+    }
+
     T& get(std::size_t index) {
         if (index >= items.size()) throw std::out_of_range("Collection: index out of range");
         return items[index];

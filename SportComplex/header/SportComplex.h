@@ -42,6 +42,7 @@ public:
     void remove_coach_menu();
     void search_coaches_menu() const;
     void show_specific_features(std::ostream& os) const;
+
     void save_state(const std::string& path) const;
     void load_state(const std::string& path, std::size_t& line);
     void save_state_menu() const;
@@ -50,7 +51,8 @@ public:
     void add_journal_note_menu();
     void write_report_menu() const;
     void log_event(const std::string& event) const;
-    void sort_facilities_menu() const;
+
+    void sort_facilities_menu();
     void min_max_menu() const;
     void group_menu() const;
     void advanced_search_menu() const;

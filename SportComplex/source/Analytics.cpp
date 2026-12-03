@@ -37,14 +37,26 @@ namespace analytics {
         }
     }
 
+    namespace {
+        bool comes_first(const Facility& a, const Facility& b, SortKey key, bool ascending) {
+            if (facility_less(a, b, key)) return ascending;
+            if (facility_less(b, a, key)) return !ascending;
+            return a.get_name() < b.get_name();
+        }
+    }
+
     std::vector<const Facility*> sort_facilities(const Halls& halls, SortKey key, bool ascending) {
         std::vector<const Facility*> result = snapshot(halls);
         std::sort(result.begin(), result.end(), [key, ascending](const Facility* a, const Facility* b) {
-            if (facility_less(*a, *b, key)) return ascending;
-            if (facility_less(*b, *a, key)) return !ascending;
-            return a->get_name() < b->get_name();
+            return comes_first(*a, *b, key, ascending);
             });
         return result;
+    }
+
+    void sort_halls(Halls& halls, SortKey key, bool ascending) {
+        halls.sort([key, ascending](const std::unique_ptr<Facility>& a, const std::unique_ptr<Facility>& b) {
+            return comes_first(*a, *b, key, ascending);
+            });
     }
 
     std::vector<const Facility*> find_facilities(const Halls& halls, const FacilityFilter& filter) {
