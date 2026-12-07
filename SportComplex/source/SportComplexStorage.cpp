@@ -12,6 +12,7 @@
 #include "exceptions/InvalidFileFormatException.h"
 #include "exceptions/ObjectNotFoundException.h"
 #include <algorithm>
+#include <filesystem>
 #include <format>
 #include <iostream>
 
@@ -19,7 +20,13 @@ using input::read_line;
 
 static std::string ask_file_name(std::string_view defaultName) {
     std::string name = read_line(std::format("Enter file name (empty = {}): ", defaultName), "file name");
-    return name.empty() ? std::string(defaultName) : name;
+    if (name.empty()) {
+        return std::string(defaultName);
+    }
+    if (!std::filesystem::path(name).has_extension()) {
+        name += ".txt";
+    }
+    return name;
 }
 
 Facility* SportComplex::find_facility(std::string_view name) {

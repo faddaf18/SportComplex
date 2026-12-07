@@ -1,6 +1,6 @@
 ======================================================================
 SPORT COMPLEX REPORT: Student Complex
-Generated: 2026-12-01 13:37:53
+Generated: 2026-12-03 18:02:29
 ======================================================================
 
 1. FACILITIES (3)
@@ -13,6 +13,7 @@ Generated: 2026-12-01 13:37:53
 Facility             Coach          Sport          Group
 Power Gym            Smith          Fitness        0/15
 Blue Wave            Johnson        Swimming       0/12
+Blue Wave            Yuretski       Swimming       0/10
 Central Arena        Williams       Football       0/20
 
 3. FACILITIES BY TYPE
@@ -33,7 +34,7 @@ Facilities: 3
 Total capacity: 280
 Average capacity: 93.3
 Total max daily capacity: 960
-Coaches: 3
+Coaches: 4
 Athletes enrolled: 0
 Full groups: 0
 Average group fill: 0.0%
