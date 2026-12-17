@@ -70,12 +70,18 @@ const std::string& Facility::get_sport_at(std::size_t number) const {
 }
 
 void Facility::clear_and_reset_sports() {
+    if (!coaches.empty()) {
+        throw BrokenRelationException(std::format(
+            "facility '{}' has {} coach(es) working in its sports; remove them first (menu item 15).",
+            name, coaches.size()));
+    }
     int sCount = input::read_int("How many sports will be available (1 to 3)? ", "sports count");
     if (sCount < 1 || sCount > SPORTS_COUNT) {
         throw InvalidDataException("sports count", std::format("must be between 1 and {} (got {})", SPORTS_COUNT, sCount));
     }
 
     std::set<std::string, std::less<>> newSports;
+
     for (int i = 0; i < sCount; i++) {
         std::string sport = input::read_line(std::format("Enter sport #{}: ", i + 1), "sport");
         if (sport.empty()) {
