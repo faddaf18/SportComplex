@@ -37,6 +37,7 @@ Facility* SportComplex::find_facility(std::string_view name) {
 void SportComplex::log_event(const std::string& event) const {
     try {
         journal.append(event);
+        save_state(std::string(DEFAULT_STATE_FILE));
     }
     catch (const FileOpenException& e) {
         std::cout << std::format("[JOURNAL] The event was not recorded, the program continues: {}\n", e.what());
